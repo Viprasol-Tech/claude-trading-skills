@@ -20,9 +20,9 @@ probability, fee and sizing right before writing any order code.
   sign errors.
 - **Expected value per contract** = `p * 1.00 - (price + fee)`.
 - **Kalshi trading fee** (taker, general formula from Kalshi's fee schedule):
-  `fee = ceil_to_cent(0.07 * C * P * (1 - P))` where `C` is contracts and `P`
-  the price in dollars. It peaks at 50c: 100 contracts at $0.50 cost $1.75 in
-  fees. Maker fees, where charged, use 0.0175 instead of 0.07; some markets
+  `fee = 0.07 * C * P * (1 - P)`, rounded up to $0.000001 (Kalshi's fee-rounding
+  doc), where `C` is contracts and `P` the price in dollars. It peaks at 50c:
+  100 contracts at $0.50 cost $1.75 in fees. Maker fees, where charged, use 0.0175 instead of 0.07; some markets
   carry their own multipliers or schedules, and fees apply only to matched
   orders. Always confirm the current schedule at
   <https://kalshi.com/docs/kalshi-fee-schedule.pdf>.
@@ -50,14 +50,14 @@ Verified against Viprasol's working client
 
 | Item | Value |
 |---|---|
-| Production REST | `https://api.elections.kalshi.com/trade-api/v2` |
-| Demo REST | `https://demo-api.kalshi.co/trade-api/v2` |
-| Production WebSocket | `wss://api.elections.kalshi.com/trade-api/ws/v2` |
+| Production REST | `https://external-api.kalshi.com/trade-api/v2` (`api.elections.kalshi.com` still works) |
+| Demo REST | `https://external-api.demo.kalshi.co/trade-api/v2` |
+| Production WebSocket | `wss://external-api-ws.kalshi.com/trade-api/ws/v2` |
 | Auth headers | `KALSHI-ACCESS-KEY` (key ID), `KALSHI-ACCESS-TIMESTAMP` (Unix **ms**), `KALSHI-ACCESS-SIGNATURE` |
 | Signature | base64 RSA-PSS with SHA-256 (salt length = digest length) over `timestamp + METHOD + path` |
 | Signed path | includes `/trade-api/v2`, **excludes** the query string |
-| Prices and counts | Kalshi is moving to fixed-point fields: read the `*_dollars` price fields and the `_fp` count fields; the integer-cent fields are legacy and being retired. Some markets trade in sub-penny ticks, so read each market's tick structure (`price_ranges` / `price_level_structure`) instead of assuming 1c steps. See <https://docs.kalshi.com/getting_started/fixed_point_migration> and <https://docs.kalshi.com/getting_started/subpenny_pricing>. |
-| Key endpoints | `GET /markets`, `GET /markets/{ticker}`, `GET /markets/{ticker}/orderbook`, `GET /portfolio/balance`, `GET /portfolio/positions`, `POST /portfolio/orders`, `DELETE /portfolio/orders/{order_id}`, `GET /portfolio/orders` |
+| Prices and counts | read the fixed-point `*_dollars` price fields and `_fp` count fields (counts can be fractional, minimum 0.01); the legacy integer fields were removed in March-April 2026. Some markets trade in sub-penny ticks, so read each market's tick structure (`price_ranges` / `price_level_structure`) instead of assuming 1c steps. See <https://docs.kalshi.com/getting_started/fixed_point_migration> and <https://docs.kalshi.com/getting_started/subpenny_pricing>. |
+| Key endpoints | `GET /markets`, `GET /markets/{ticker}`, `GET /markets/{ticker}/orderbook`, `GET /portfolio/balance`, `GET /portfolio/positions`, `POST /portfolio/events/orders` (V2; the old `POST /portfolio/orders` returns 410 Gone since June 2026; limit orders only) |
 
 Python signing, matching the reference client:
 
@@ -84,11 +84,16 @@ or signing a path without the `/trade-api/v2` prefix.
 
 ## Polymarket notes
 
-Polymarket runs a central limit order book (CLOB) settled on-chain in USDC.
-Use the official client libraries and docs (<https://docs.polymarket.com>) for
-order signing. Check that it is legal for the user to trade there from their
+Polymarket runs a central limit order book (CLOB) settled on-chain in pUSD
+(since April 2026; earlier code used USDC.e). `py-clob-client` is archived: use
+the unified SDK and the docs (<https://docs.polymarket.com>) for order signing. Check that it is legal for the user to trade there from their
 jurisdiction before building anything. Keep wallet private keys out of code and
 logs (see `trading-bot-security`).
+
+For the full 2026 API details (Kalshi V2 orders, order groups, rate-limit
+tokens; Polymarket auth, wallets, approvals, fees by category), order-book
+handling, market making and resolution rules, see the dedicated
+[claude-prediction-market-skills](https://github.com/Viprasol-Tech/claude-prediction-market-skills) pack.
 
 ## Bot design checklist
 
