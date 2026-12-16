@@ -2,7 +2,9 @@
 
 <img src=".github/social-preview.png" alt="Claude Trading Skills: Claude Code skills that write, debug and audit trading code before it touches real money." width="100%">
 
-### Claude Code skills for traders and trading-system developers
+# Claude Trading Skills: Pine Script, MQL5 and Backtest Audits
+
+Claude Code skills for traders and trading-system developers.
 
 **Pine Script v6 · MQL5 Expert Advisors · backtest audits · position sizing · bot security**<br>
 Code that compiles first time, backtests that tell the truth, and bots that do not blow up.
@@ -13,7 +15,7 @@ Code that compiles first time, backtests that tell the truth, and bots that do n
 [![Skills](https://img.shields.io/badge/skills-10-765820?style=for-the-badge)](#-whats-inside)
 [![CI](https://img.shields.io/github/actions/workflow/status/Viprasol-Tech/claude-trading-skills/ci.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/Viprasol-Tech/claude-trading-skills/actions/workflows/ci.yml)
 
-[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [Examples](#-just-ask) · [Scripts](#-bundled-scripts) · [Changelog](CHANGELOG.md)
+[Quick start](#-quick-start) · [What's inside](#-whats-inside) · [Examples](#-just-ask) · [Scripts](#-bundled-scripts) · [Questions](#-questions-people-ask) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -72,7 +74,15 @@ Want every Viprasol plugin? Add the [Viprasol marketplace](https://github.com/Vi
 `claude plugin marketplace add Viprasol-Tech/claude-plugins`, then
 `claude plugin install <plugin>@viprasol`.
 
-**Option B: installer** (copies the skills to `~/.claude/skills`)
+**Option B: the open `skills` installer** ([skills.sh](https://skills.sh), needs Node.js)
+
+```bash
+npx skills add Viprasol-Tech/claude-trading-skills --agent claude-code
+```
+
+Choose all skills when it asks: some of them share a script.
+
+**Option C: installer** (copies the skills to `~/.claude/skills`)
 
 ```bash
 git clone https://github.com/Viprasol-Tech/claude-trading-skills
@@ -118,6 +128,30 @@ $ python position_size.py binary --price 0.40 --prob 0.50 --bankroll 2000
 fraction            0.1667
 contracts_quarter   208
 ```
+
+## ❓ Questions people ask
+
+### How do I use request.security() on a higher timeframe without repainting?
+
+Use the documented Pine Script idiom `request.security(sym, tf, expr[1], lookahead = barmerge.lookahead_on)`. The `[1]` and `lookahead_on` only work together. `lookahead_on` without `[1]` reads future data on historical bars and is not allowed in published scripts. For signals on the live bar, add `barstate.isconfirmed` so they fire when the bar closes.
+[More on this](plugins/trading-studio/skills/pine-script-writer/SKILL.md)
+
+### Why does Pine Script v6 say I cannot assign na to a bool?
+
+In Pine Script v6 a `bool` can never be `na`, so `bool b = na` fails to compile. As of November 2026 the documented fix is to remove `na()`, `nz()` and `fixnan()` on bools. Use an `int` with -1, 0 and 1 for three states. An `if` or `switch` with no matching branch now returns `false`.
+[More on this](plugins/trading-studio/skills/pine-script-writer/SKILL.md)
+
+### What is the Deflated Sharpe Ratio and when do I need it?
+
+The Deflated Sharpe Ratio (DSR) tests a backtest's Sharpe against the best Sharpe expected from as many noise trials as you ran. It is the number that matters after a search over many variations. Count every parameter set, indicator swap and rule tweak you tried, not only the one you kept, and when in doubt err high.
+[More on this](plugins/trading-studio/skills/backtest-auditor/SKILL.md)
+
+### Why is my forex position size 10 times too big when I use MT5 tick value?
+
+Using the MT5 tick value alone as the pip value makes a forex position 10 times too big on 5- and 3-digit quotes. One pip is 10 ticks there, so the tick value is 10x too small. The pip value formula is `pip value = SYMBOL_TRADE_TICK_VALUE_LOSS x pip size / SYMBOL_TRADE_TICK_SIZE`.
+[More on this](plugins/trading-studio/skills/position-sizing/SKILL.md)
+
+Answers come from the linked skills, checked in November and December 2026. Rules, fees and limits change, so confirm one before you rely on it.
 
 ## 🗂️ Repository layout
 
